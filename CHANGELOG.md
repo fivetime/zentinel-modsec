@@ -9,6 +9,10 @@ pins (see [`docs/conformance.md`](docs/conformance.md)).
 
 ## [Unreleased]
 
+### Added
+
+- `Transaction::apply_control(CtlDirective)`: the embedding application applies a `ctl:` directive to one transaction itself, with the effect the directive has when a matching rule carries it (`ctl:ruleRemoveById`, `ctl:ruleRemoveByTag`, `ctl:ruleRemoveTargetById`, `ctl:ruleEngine`, `ctl:requestBodyProcessor`, ...). An application that keeps exceptions per site or per path in its own configuration can share one compiled rule set and apply them per request, instead of compiling a rule set with `ctl:` rules for each combination. A directive applied before `process_request_headers` covers the whole request, and the prepared initial state of phase 1 is not used for that transaction, because the directive may remove one of the rules it stands for.
+
 ### Changed
 
 - A request body is decoded as a form only when its Content-Type starts with `application/x-www-form-urlencoded`, as in ModSecurity v3 (`Transaction::processRequestBody`, `src/transaction.cc`, calls `extractArguments("POST", ...)` for that type only). A body of another type that no processor reads (`application/octet-stream`, `image/png`, `text/plain`), or of no declared type, was decoded as a form too: an upload became arguments, split at every `&` and `=`, and the rules on `ARGS`, `ARGS_NAMES` and `ARGS_POST` matched its bytes. Such a body now gives no arguments, so rules on those collections match less; `REQUEST_BODY` still holds it, and `ctl:requestBodyProcessor=URLENCODED` still decodes it. A caller that posts a form without a Content-Type has to send the header, as go-ftw does. CRS conformance: 5,064 of 5,184, unchanged; the harness now adds the form Content-Type to a body without one, as go-ftw does (`ftwhttp/request.go`).
